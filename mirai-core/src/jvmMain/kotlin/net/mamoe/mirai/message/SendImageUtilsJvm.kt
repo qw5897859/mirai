@@ -55,6 +55,18 @@ public suspend fun <C : Contact> File.sendAsImageTo(contact: C): MessageReceipt<
     return toExternalImage().sendTo(contact)
 }
 
+/**
+ * 在 [Dispatchers.IO] 中将文件路径字符串作为图片发送到指定联系人.
+ * 支持 file:// URI 格式以及普通文件路径.
+ * 
+ * @throws OverFileSizeMaxException
+ * @throws IllegalArgumentException 如果路径无效或文件不存在
+ */
+@Throws(OverFileSizeMaxException::class)
+public suspend fun <C : Contact> String.sendAsImageTo(contact: C): MessageReceipt<C> {
+    return toExternalImageFromPath().sendTo(contact)
+}
+
 // endregion
 
 // region IMAGE.Upload(Contact): Image
@@ -84,6 +96,18 @@ public suspend fun InputStream.uploadAsImage(contact: Contact): Image =
 public suspend fun File.uploadAsImage(contact: Contact): Image {
     require(this.isFile && this.exists() && this.canRead()) { "file ${this.path} is not readable" }
     return toExternalImage().upload(contact)
+}
+
+/**
+ * 在 [Dispatchers.IO] 中将文件路径字符串作为图片上传后构造 [Image].
+ * 支持 file:// URI 格式以及普通文件路径.
+ * 
+ * @throws OverFileSizeMaxException
+ * @throws IllegalArgumentException 如果路径无效或文件不存在
+ */
+@Throws(OverFileSizeMaxException::class)
+public suspend fun String.uploadAsImage(contact: Contact): Image {
+    return toExternalImageFromPath().upload(contact)
 }
 
 /**
@@ -129,6 +153,16 @@ public suspend inline fun <C : Contact> C.sendImage(imageStream: InputStream): M
 @Throws(OverFileSizeMaxException::class)
 public suspend inline fun <C : Contact> C.sendImage(file: File): MessageReceipt<C> = file.sendAsImageTo(this)
 
+/**
+ * 在 [Dispatchers.IO] 中将文件路径字符串作为图片发送到指定联系人.
+ * 支持 file:// URI 格式以及普通文件路径.
+ * 
+ * @throws OverFileSizeMaxException
+ * @throws IllegalArgumentException 如果路径无效或文件不存在
+ */
+@Throws(OverFileSizeMaxException::class)
+public suspend inline fun <C : Contact> C.sendImage(filePath: String): MessageReceipt<C> = filePath.sendAsImageTo(this)
+
 // endregion
 
 // region Contact.uploadImage(IMAGE)
@@ -153,5 +187,15 @@ public suspend inline fun Contact.uploadImage(imageStream: InputStream): Image =
  */
 @Throws(OverFileSizeMaxException::class)
 public suspend inline fun Contact.uploadImage(file: File): Image = file.uploadAsImage(this)
+
+/**
+ * 在 [Dispatchers.IO] 中将文件路径字符串作为图片上传, 但不发送.
+ * 支持 file:// URI 格式以及普通文件路径.
+ * 
+ * @throws OverFileSizeMaxException
+ * @throws IllegalArgumentException 如果路径无效或文件不存在
+ */
+@Throws(OverFileSizeMaxException::class)
+public suspend inline fun Contact.uploadImage(filePath: String): Image = filePath.uploadAsImage(this)
 
 // endregion

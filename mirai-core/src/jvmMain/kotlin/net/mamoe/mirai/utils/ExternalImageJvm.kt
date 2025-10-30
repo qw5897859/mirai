@@ -33,6 +33,58 @@ public fun BufferedImage.toExternalImage(formatName: String = "png"): ExternalIm
     ExternalImage(DeferredReusableInput(this, formatName))
 
 /**
+ * 将文件路径字符串转换为 [File].
+ * 支持 file:// URI 格式 (包括 file:/, file://, file:///) 以及普通文件路径.
+ * 
+ * 对于 file:// URI, 会自动处理混合使用的路径分隔符 (Windows backslash 和 forward slash).
+ *
+ * @throws IllegalArgumentException 如果路径无效或文件不存在
+ */
+public fun String.toFileForImage(): File {
+    val path = when {
+        this.startsWith("file:") -> {
+            try {
+                val uri = java.net.URI(this)
+                File(uri)
+            } catch (e: Exception) {
+                val rawPath = when {
+                    this.startsWith("file:///") -> this.substring(8)
+                    this.startsWith("file://") -> this.substring(7)
+                    this.startsWith("file:/") -> this.substring(6)
+                    else -> this.substring(5)
+                }
+                val normalizedPath = if (rawPath.contains('\\')) {
+                    rawPath.replace('/', '\\')
+                } else {
+                    rawPath
+                }
+                File(normalizedPath)
+            }
+        }
+        else -> File(this)
+    }
+    
+    require(path.exists()) { "File does not exist: ${path.absolutePath}" }
+    require(path.isFile) { "Path is not a file: ${path.absolutePath}" }
+    require(path.canRead()) { "File cannot be read: ${path.absolutePath}" }
+    
+    return path
+}
+
+/**
+ * 将文件路径字符串转换为 [ExternalImage].
+ * 支持 file:// URI 格式以及普通文件路径.
+ * 
+ * @param deleteOnClose 若为 `true`, 图片发送后将会删除这个文件
+ * @throws IllegalArgumentException 如果路径无效或文件不存在
+ * @see toFileForImage
+ */
+@JvmOverloads
+public fun String.toExternalImageFromPath(deleteOnClose: Boolean = false): ExternalImage {
+    return toFileForImage().toExternalImage(deleteOnClose)
+}
+
+/**
  * 将文件作为 [ExternalImage] 使用. 只会在需要的时候打开文件并读取数据.
  * @param deleteOnClose 若为 `true`, 图片发送后将会删除这个文件
  */
